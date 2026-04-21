@@ -13,29 +13,36 @@ app.config['UPLOAD_FOLDER'] = 'uploads'
 # Automatically creates the 'uploads' folder if it doesn't exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-# 1. Load the AI Model — auto-download if missing (for cloud deployment)
+# 1. Lazy Model Loader — downloads & loads on first request, not at startup
+#    This lets gunicorn bind to the port instantly (fixes Render "no open ports" error)
 MODEL_PATH = "plant_disease_model.keras"
+_model = None  # loaded on first use
 
-if not os.path.exists(MODEL_PATH):
-    model_url = os.environ.get("MODEL_DOWNLOAD_URL")
-    if model_url:
-        print(f"Model file not found locally. Downloading from URL...")
+def _load_model():
+    global _model
+    if _model is not None:
+        return _model  # already loaded
+
+    # Download model if missing (cloud deployment)
+    if not os.path.exists(MODEL_PATH):
+        model_url = os.environ.get("MODEL_DOWNLOAD_URL")
+        if not model_url:
+            raise FileNotFoundError(
+                "plant_disease_model.keras not found. "
+                "Set MODEL_DOWNLOAD_URL environment variable."
+            )
+        print("Downloading model from URL...")
         try:
             import urllib.request
             urllib.request.urlretrieve(model_url, MODEL_PATH)
             print("Model downloaded successfully!")
         except Exception as e:
-            print(f"ERROR: Could not download model: {e}")
-            raise RuntimeError(f"Could not load or download model: {e}")
-    else:
-        raise FileNotFoundError(
-            "plant_disease_model.keras not found. "
-            "Set the MODEL_DOWNLOAD_URL environment variable with a direct download link."
-        )
+            raise RuntimeError(f"Could not download model: {e}")
 
-print("Loading Keras AI Model into the server... Please wait.")
-model = tf.keras.models.load_model(MODEL_PATH)
-print("Model loaded successfully! Ready to serve.")
+    print("Loading Keras model...")
+    _model = tf.keras.models.load_model(MODEL_PATH)
+    print("Model loaded successfully!")
+    return _model
 
 # 2. Exact Class Names
 CLASS_NAMES = [
@@ -111,7 +118,8 @@ def predict():
         img_array = tf.expand_dims(img_array, 0)
         img_array = img_array / 255.0
 
-        # Make prediction
+        # Make prediction (loads model on first call)
+        model = _load_model()
         predictions = model.predict(img_array)
         top_3_indices = np.argsort(predictions[0])[-3:][::-1]
         results = []

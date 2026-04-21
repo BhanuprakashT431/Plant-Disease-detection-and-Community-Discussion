@@ -1,0 +1,42 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# ---- Virtual environments ----
+venv/
+env/
+.env
+.venv/
+
+# ---- Keras / TensorFlow model (too large for GitHub) ----
+*.keras
+*.h5
+*.pb
+saved_model/
+
+# ---- Uploaded images (user data) ----
+uploads/
+*.jpg
+*.jpeg
+*.png
+!static/icons/icon-192.png
+!static/icons/icon-512.png
+
+# ---- Jupyter Notebook checkpoints ----
+.ipynb_checkpoints/
+workspace.ipynb
+
+# ---- IDE / OS ----
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ---- Logs ----
+*.log

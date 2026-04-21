@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AgriScan Pro | AI Plant Disease Detection</title>
+    <meta name="description" content="AI-powered plant disease detection for farmers. Scan leaves, get instant diagnosis and treatment plans.">
+
+    <!-- ============ PWA / INSTALLABLE APP ============ -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AgriScan">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512.png">
+    <!-- ================================================= -->
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           DESIGN SYSTEM TOKENS
+        ============================================================ */
+        :root {
+            --primary:       #10b981;
+            --primary-dark:  #064e3b;
+            --primary-light: #d1fae5;
+            --secondary:     #3b82f6;
+            --accent:        #6366f1;
+            --accent-light:  #ede9fe;
+            --danger:        #ef4444;
+            --warning:       #f59e0b;
+            --bg-canvas:     #f0fdf4;
+            --card-glass:    rgba(255,255,255,0.92);
+            --nav-glass:     rgba(10,20,15,0.94);
+            --shadow-soft:   0 4px 20px rgba(0,0,0,0.06);
+            --shadow-med:    0 10px 30px rgba(0,0,0,0.1);
+            --shadow-strong: 0 20px 40px -10px rgba(0,0,0,0.15);
+            --r-sm: 14px; --r-md: 20px; --r-lg: 28px; --r-xl: 40px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body { background: #a7c4a0; display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+
+        /* ============================================================
+           KEYFRAMES
+        ============================================================ */
+        @keyframes reveal    { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes slideUp   { from { opacity:0; transform:translateY(50px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes slideIn   { from { transform:translateX(100%); } to { transform:translateX(0); } }
+        @keyframes spin      { to { transform:rotate(360deg); } }
+        @keyframes heartbeat { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+        @keyframes pulse-em  { 0%{box-shadow:0 0 0 0 rgba(16,185,129,0.6)} 70%{box-shadow:0 0 0 22px rgba(16,185,129,0)} 100%{box-shadow:0 0 0 0 rgba(16,185,129,0)} }
+        @keyframes floatLeaf {
+            0%   { transform:translateY(100vh) rotate(0deg);   opacity:0; }
+            8%   { opacity:0.55; }
+            92%  { opacity:0.35; }
+            100% { transform:translateY(-120px) rotate(540deg); opacity:0; }
+        }
+        @keyframes loginCard { from { opacity:0; transform:scale(0.95) translateY(30px); } to { opacity:1; transform:scale(1) translateY(0); } }
+        @keyframes shimmer   { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+        @keyframes liveDot   { 0%,100%{transform:scale(1); opacity:1} 50%{transform:scale(1.4); opacity:0.7} }
+
+        /* ============================================================
+           MOBILE WRAPPER
+        ============================================================ */
+        .mobile-wrapper {
+            width: 100%; max-width: 480px;
+            background: var(--bg-canvas);
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 80px rgba(0,0,0,0.3);
+            overflow-x: hidden;
+        }
+
+        /* ============================================================
+           LOGIN VIEW
+        ============================================================ */
+        #login-view {
+            position: fixed;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; height: 100vh;
+            background: linear-gradient(155deg, #010e01 0%, #041604 25%, #072912 55%, #083d1a 100%);
+            z-index: 5000;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: flex-end;
+            overflow: hidden; padding-bottom: 28px;
+        }
+
+        .leaf-particle {
+            position: absolute;
+            border-radius: 50% 0 50% 0;
+            background: radial-gradient(ellipse at 30% 30%, #22c55e, #14532d);
+            animation: floatLeaf linear infinite;
+            opacity: 0; pointer-events: none;
+        }
+
+        .login-hero {
+            position: absolute; top: 60px;
+            text-align: center; color: white; z-index: 1;
+        }
+        .login-hero .app-icon {
+            width: 88px; height: 88px;
+            background: linear-gradient(135deg, var(--primary), #059669);
+            border-radius: 26px;
+            margin: 0 auto 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.4rem; box-shadow: 0 15px 40px rgba(16,185,129,0.45);
+            animation: loginCard 0.7s ease both;
+        }
+        .login-hero h1 {
+            font-size: 2.3rem; font-weight: 900; letter-spacing: -1.5px;
+            animation: loginCard 0.8s 0.1s ease both;
+        }
+        .login-hero p {
+            color: #86efac; font-size: 0.88rem; margin-top: 7px;
+            font-weight: 600; animation: loginCard 0.8s 0.2s ease both;
+        }
+
+        .login-card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(32px) saturate(1.5);
+            -webkit-backdrop-filter: blur(32px) saturate(1.5);
+            border: 1px solid rgba(255,255,255,0.13);
+            border-radius: 38px 38px 26px 26px;
+            padding: 32px 22px 28px;
+            width: calc(100% - 28px); max-width: 440px;
+            z-index: 1;
+            animation: slideUp 0.65s cubic-bezier(0.2,0.8,0.2,1) both;
+        }
+        .login-card h2 { color: white; font-size: 1.25rem; font-weight: 800; margin-bottom: 5px; }
+        .login-card .login-sub { color: #86efac; font-size: 0.78rem; font-weight: 600; margin-bottom: 22px; }
+
+        .inp-group { margin-bottom: 14px; }
+        .inp-group label { color: #a7f3d0; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 7px; }
+        .inp-wrap { position: relative; display: flex; align-items: center; }
+        .inp-wrap i { position: absolute; left: 15px; color: var(--primary); font-size: 0.95rem; z-index: 1; }
+        .login-input {
+            width: 100%; background: rgba(255,255,255,0.09);
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: var(--r-md); padding: 13px 14px 13px 42px;
+            color: white; font-size: 0.92rem; font-weight: 600; outline: none; transition: 0.3s;
+        }
+        .login-input::placeholder { color: rgba(255,255,255,0.32); }
+        .login-input:focus { border-color: var(--primary); background: rgba(16,185,129,0.13); box-shadow: 0 0 0 3px rgba(16,185,129,0.22); }
+
+        .loc-bar {
+            background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
+            border-radius: var(--r-sm); padding: 11px 14px;
+            display: flex; align-items: center; gap: 9px; margin-bottom: 18px;
+        }
+        .loc-bar i { color: var(--primary); font-size: 0.9rem; }
+        .loc-bar span { color: #a7f3d0; font-size: 0.76rem; font-weight: 600; flex: 1; }
+        .loc-bar .loc-status { font-size: 0.67rem; background: rgba(16,185,129,0.22); color: #6ee7b7; padding: 3px 9px; border-radius: 8px; font-weight: 800; }
+
+        .login-btn {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, var(--primary), #059669);
+            color: white; border: none; border-radius: var(--r-md);
+            font-size: 0.98rem; font-weight: 900; cursor: pointer;
+            letter-spacing: 0.4px;
+            box-shadow: 0 10px 30px rgba(16,185,129,0.38);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 9px;
+        }
+        .login-btn:active { transform: scale(0.97); }
+        .login-btn:disabled { opacity: 0.6; pointer-events: none; }
+
+        .login-switch { text-align: center; margin-top: 16px; color: #86efac; font-size: 0.78rem; }
+        .login-switch a { color: white; font-weight: 800; cursor: pointer; text-decoration: underline; }
+
+        /* ============================================================
+           MAIN APP
+        ============================================================ */
+        #main-app { padding-bottom: 110px; }
+
+        /* === HEADER === */
+        header {
+            background: linear-gradient(140deg, var(--primary-dark) 0%, #047857 50%, var(--primary) 100%);
+            color: white; padding: 44px 22px 88px;
+            border-bottom-left-radius: 46px; border-bottom-right-radius: 46px;
+            box-shadow: 0 18px 40px rgba(16,185,129,0.28);
+            position: relative; z-index: 5;
+        }
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        .branding h1 { font-size: 1.55rem; font-weight: 900; letter-spacing: -1px; }
+        .branding p  { color: #d1fae5; font-size: 0.76rem; font-weight: 600; margin-top: 3px; }
+        .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+        .header-avatar {
+            width: 44px; height: 44px;
+            background: rgba(255,255,255,0.18);
+            border: 2px solid rgba(255,255,255,0.35);
+            border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 1.1rem; cursor: pointer;
+            transition: 0.2s;
+        }
+        .header-avatar:active { transform: scale(0.94); }
+        .header-loc-badge {
+            background: rgba(255,255,255,0.14); padding: 5px 11px;
+            border-radius: 11px; font-weight: 800; font-size: 0.68rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        /* === APP SHELL === */
+        .app-shell { padding: 0 16px; position: relative; z-index: 10; margin-top: -58px; }
+
+        /* ============================================================
+           WEATHER — PREMIUM TILES
+        ============================================================ */
+        .weather-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+        .weather-header h3 { font-size: 0.85rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 7px; }
+        .live-badge {
+            background: #dcfce7; color: #15803d;
+            font-size: 0.62rem; font-weight: 900;
+            padding: 4px 10px; border-radius: 10px;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; animation: liveDot 1.4s infinite; }
+
+        .wtiles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 11px; }
+        .wtile {
+            border-radius: 22px; padding: 18px 16px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: var(--shadow-soft); position: relative; overflow: hidden;
+        }
+        .wtile::after {
+            content: ''; position: absolute; top: -22px; right: -22px;
+            width: 80px; height: 80px; border-radius: 50%; opacity: 0.1;
+        }
+        .wtile.temp     { background: linear-gradient(135deg, #fff1f2, #ffe4e6); }
+        .wtile.temp::after     { background: #e11d48; }
+        .wtile.humidity { background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+        .wtile.humidity::after { background: #2563eb; }
+        .wtile.rain     { background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+        .wtile.rain::after     { background: #16a34a; }
+        .wtile.risk     { background: linear-gradient(135deg, #f8fafc, #f1f5f9); }
+
+        .wtile-icon  { font-size: 1.45rem; margin-bottom: 10px; }
+        .wtile.temp .wtile-icon     { color: #e11d48; }
+        .wtile.humidity .wtile-icon { color: #2563eb; }
+        .wtile.rain .wtile-icon     { color: #16a34a; }
+        .wtile-val   { font-size: 1.65rem; font-weight: 900; letter-spacing: -1px; }
+        .wtile.temp .wtile-val     { color: #be123c; }
+        .wtile.humidity .wtile-val { color: #1d4ed8; }
+        .wtile.rain .wtile-val     { color: #15803d; }
+        .wtile-lbl { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.65; margin-top: 4px; }
+        .wtile.temp .wtile-lbl     { color: #9f1239; }
+        .wtile.humidity .wtile-lbl { color: #1e40af; }
+        .wtile.rain .wtile-lbl     { color: #166534; }
+        .wtile.risk .wtile-lbl     { color: #64748b; }
+
+        .risk-banner {
+            background: white; border-radius: var(--r-md);
+            padding: 15px 16px; display: flex; align-items: center; gap: 13px;
+            box-shadow: var(--shadow-soft); border-left: 5px solid #cbd5e1; transition: 0.4s;
+        }
+        .risk-dot { width: 13px; height: 13px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; transition: 0.4s; }
+        .risk-text h4 { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; }
+        .risk-text p  { font-size: 0.73rem; color: #64748b; margin-top: 3px; line-height: 1.45; }
+
+        /* ============================================================
+           SCAN CONTAINER
+        ============================================================ */
+        .scan-box {
+            background: var(--card-glass); backdrop-filter: blur(16px);
+            border-radius: 32px; padding: 28px 22px;
+            box-shadow: var(--shadow-strong);
+            border: 1px solid rgba(255,255,255,0.5);
+            text-align: center; margin-bottom: 18px;
+        }
+        .pulse-btn {
+            width: 118px; height: 118px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none; border-radius: 50%;
+            color: white; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            margin: 0 auto 16px; cursor: pointer;
+            animation: pulse-em 2.5s infinite; transition: 0.3s;
+        }
+        .pulse-btn:active { transform: scale(0.91); }
+        .pulse-btn i { font-size: 2.5rem; margin-bottom: 3px; }
+
+        /* ============================================================
+           GENERAL CARDS / SECTION HEADERS
+        ============================================================ */
+        .section-header { display: flex; align-items: center; gap: 10px; margin: 20px 0 13px; }
+        .section-accent  { width: 5px; height: 20px; border-radius: 5px; }
+        .section-header h2 { font-size: 1.12rem; font-weight: 800; color: #0f172a; }
+        .view-content { animation: reveal 0.45s cubic-bezier(0.2,0.8,0.2,1); }
+
+        .acard {
+            background: white; border-radius: 22px; padding: 16px;
+            margin-bottom: 13px; box-shadow: var(--shadow-soft);
+            border: 1px solid #f1f5f9; display: flex; gap: 13px; align-items: center;
+        }
+        .acard-icon { width: 50px; height: 50px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0; }
+        .bg-warn { background: #fffbeb; color: var(--warning); }
+        .bg-safe { background: #f0fdf4; color: var(--primary); }
+
+        .empty-state { text-align: center; padding: 48px 20px; color: #94a3b8; }
+        .empty-state i { font-size: 2.8rem; opacity: 0.28; margin-bottom: 13px; display: block; }
+        .empty-state p { font-size: 0.83rem; font-weight: 600; line-height: 1.5; }
+
+        /* ============================================================
+           COMMUNITY
+        ============================================================ */
+        .create-box {
+            background: white; border-radius: 24px; padding: 18px;
+            margin-bottom: 16px; box-shadow: var(--shadow-soft);
+            border: 1px solid #f1f5f9;
+        }
+        .create-row { display: flex; align-items: center; gap: 11px; margin-bottom: 0; }
+        .create-avatar {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; color: white; font-size: 1rem; flex-shrink: 0;
+        }
+        .create-placeholder {
+            flex: 1; background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: var(--r-md); padding: 11px 15px;
+            color: #94a3b8; font-size: 0.88rem; cursor: pointer; transition: 0.2s;
+        }
+        .create-placeholder:hover { background: #f0fdf4; border-color: var(--primary); color: var(--primary-dark); }
+
+        .create-expanded { display: none; margin-top: 14px; }
+        .create-expanded textarea {
+            width: 100%; background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: var(--r-md); padding: 13px;
+            font-size: 0.88rem; font-family: 'Inter', sans-serif;
+            resize: none; outline: none; color: #0f172a; transition: 0.2s;
+            margin-bottom: 11px;
+        }
+        .create-expanded textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        .create-actions { display: flex; align-items: center; gap: 9px; }
+        .img-pick-btn {
+            background: var(--accent-light); color: var(--accent);
+            border: none; border-radius: 12px; padding: 9px 13px;
+            font-size: 0.78rem; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .post-go-btn {
+            margin-left: auto;
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            color: white; border: none; border-radius: var(--r-sm);
+            padding: 10px 20px; font-size: 0.83rem; font-weight: 800;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(99,102,241,0.3);
+            display: flex; align-items: center; gap: 7px;
+        }
+        .img-preview-wrap { position: relative; margin-bottom: 11px; display: none; }
+        .img-preview-wrap img { width: 100%; border-radius: var(--r-sm); max-height: 200px; object-fit: cover; }
+        .remove-img { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; }
+
+        /* Post Card */
+        .post-card {
+            background: white; border-radius: 24px; padding: 18px;
+            margin-bottom: 14px; box-shadow: var(--shadow-soft);
+            border: 1px solid #f1f5f9; animation: reveal 0.4s ease;
+        }
+        .post-head { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; }
+        .post-avatar { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: white; font-size: 0.98rem; flex-shrink: 0; }
+        .post-meta-name { font-size: 0.92rem; font-weight: 800; color: #0f172a; }
+        .post-meta-info { font-size: 0.68rem; color: #94a3b8; font-weight: 600; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+        .post-body-text { font-size: 0.88rem; color: #334155; line-height: 1.62; margin-bottom: 13px; }
+        .post-img { width: 100%; border-radius: var(--r-md); max-height: 260px; object-fit: cover; margin-bottom: 13px; cursor: zoom-in; }
+
+        .post-actions { display: flex; gap: 8px; padding-top: 11px; border-top: 1px solid #f1f5f9; }
+        .act-btn {
+            background: none; border: none; border-radius: 12px; padding: 8px 13px;
+            font-size: 0.78rem; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; color: #64748b; transition: 0.2s;
+        }
+        .act-btn:hover { background: #f8fafc; }
+        .act-btn.liked { color: var(--danger); background: #fef2f2; }
+
+        /* Replies */
+        .reply-area { display: none; margin-top: 13px; padding-top: 13px; border-top: 1px solid #f1f5f9; }
+        .reply-row { display: flex; gap: 9px; margin-bottom: 11px; animation: reveal 0.3s ease; }
+        .r-avatar { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: white; font-size: 0.66rem; flex-shrink: 0; }
+        .r-bubble { background: #f8fafc; border-radius: 0 13px 13px 13px; padding: 9px 13px; flex: 1; }
+        .r-bubble .r-name { font-size: 0.73rem; font-weight: 800; color: #0f172a; margin-bottom: 2px; }
+        .r-bubble .r-text { font-size: 0.8rem; color: #475569; line-height: 1.45; }
+        .reply-inp-row { display: flex; gap: 9px; }
+        .reply-inp-row input {
+            flex: 1; background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 12px; padding: 9px 13px;
+            font-size: 0.83rem; font-family: 'Inter', sans-serif; outline: none; color: #0f172a;
+        }
+        .reply-inp-row input:focus { border-color: var(--accent); }
+        .send-reply-btn {
+            background: var(--accent); color: white; border: none;
+            border-radius: 12px; width: 38px; height: 38px;
+            cursor: pointer; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+
+        /* ============================================================
+           PROFILE
+        ============================================================ */
+        .profile-hero {
+            background: linear-gradient(140deg, var(--primary-dark) 0%, #065f46 55%, #059669 100%);
+            padding: 40px 22px 56px; text-align: center;
+            border-radius: 0 0 42px 42px;
+            position: relative; overflow: hidden;
+            margin: -58px -16px 0;
+        }
+        .profile-hero::before {
+            content:''; position:absolute; top:-60px; right:-60px;
+            width:220px; height:220px; border-radius:50%;
+            background: rgba(255,255,255,0.05);
+        }
+        .profile-hero::after {
+            content:''; position:absolute; bottom:-40px; left:-40px;
+            width:160px; height:160px; border-radius:50%;
+            background: rgba(16,185,129,0.1);
+        }
+        .profile-av-ring {
+            width: 88px; height: 88px; border-radius: 28px;
+            background: rgba(255,255,255,0.17);
+            border: 3px solid rgba(255,255,255,0.42);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.4rem; font-weight: 900; color: white;
+            margin: 0 auto 14px; position: relative; z-index: 1;
+        }
+        .profile-name-big { color: white; font-size: 1.45rem; font-weight: 900; margin-bottom: 5px; }
+        .profile-village-line {
+            color: #a7f3d0; font-size: 0.8rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; gap: 5px; margin-bottom: 11px;
+        }
+        .profile-loc-tag {
+            background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2);
+            color: #d1fae5; font-size: 0.7rem; font-weight: 700;
+            padding: 5px 14px; border-radius: 20px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        .profile-stats {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            gap: 11px; margin: -32px 0 18px;
+            position: relative; z-index: 2;
+        }
+        .stat-chip {
+            background: white; border-radius: 22px; padding: 18px 12px;
+            text-align: center; box-shadow: var(--shadow-strong);
+        }
+        .stat-chip .sv { font-size: 1.6rem; font-weight: 900; color: var(--primary-dark); }
+        .stat-chip .sl { font-size: 0.62rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 3px; }
+
+        .profile-sec {
+            background: white; border-radius: 24px; padding: 20px;
+            margin-bottom: 13px; box-shadow: var(--shadow-soft); border: 1px solid #f1f5f9;
+        }
+        .profile-sec h4 {
+            font-size: 0.72rem; font-weight: 800; color: #94a3b8;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            margin-bottom: 13px; display: flex; align-items: center; gap: 7px;
+        }
+        .profile-sec h4 i { color: var(--primary); }
+        .crop-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: #f0fdf4; color: var(--primary-dark);
+            border: 1px solid #bbf7d0; border-radius: 25px;
+            padding: 6px 13px; font-size: 0.78rem; font-weight: 700;
+            margin: 0 5px 6px 0;
+        }
+        .det-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #f1f5f9; }
+        .det-row:last-child { border-bottom: none; }
+        .det-label { font-size: 0.78rem; color: #94a3b8; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+        .det-label i { color: var(--primary); width: 14px; }
+        .det-val { font-size: 0.83rem; font-weight: 700; color: #0f172a; }
+
+        .logout-btn {
+            width: 100%; padding: 15px;
+            background: #fef2f2; color: var(--danger);
+            border: 1px solid #fecaca; border-radius: var(--r-md);
+            font-size: 0.88rem; font-weight: 800; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            margin-bottom: 18px; transition: 0.2s;
+        }
+        .logout-btn:active { transform: scale(0.98); }
+
+        /* ============================================================
+           CAMERA VIEW
+        ============================================================ */
+        #camera-view {
+            display: none; position: fixed;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; height: 100%;
+            background: #000; z-index: 2000;
+            flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+        }
+        #video-feed { width: 100%; height: 100%; object-fit: cover; }
+        .ar-overlay {
+            position: absolute; top:15%; left:10%; right:10%; bottom:25%;
+            border: 2px dashed rgba(255,255,255,0.6); border-radius: 30px;
+            display: flex; align-items: center; justify-content: center; pointer-events: none;
+        }
+        .ar-text { background: rgba(0,0,0,0.6); color: white; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 0.8rem; }
+        #realtime-light-warning {
+            display: none; position: absolute; top: 50px;
+            background: rgba(239,68,68,0.9); color: white;
+            padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 0.85rem;
+            align-items: center; gap: 8px; backdrop-filter: blur(5px); z-index: 2001;
+        }
+        .cam-controls { position: absolute; bottom: 40px; width: 100%; display: flex; justify-content: space-around; align-items: center; z-index: 2002; }
+        .snap-btn { width: 78px; height: 78px; background: white; border-radius: 50%; border: 6px solid rgba(16,185,129,0.85); cursor: pointer; font-size: 1.7rem; color: var(--primary); box-shadow: 0 0 20px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+
+        /* ============================================================
+           MODALS
+        ============================================================ */
+        .modal-blur {
+            display: none; position: fixed;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; height: 100%;
+            background: rgba(15,23,42,0.45); backdrop-filter: blur(8px);
+            z-index: 1000; align-items: flex-end; justify-content: center; overflow: hidden;
+        }
+        #not-leaf-modal { align-items: center; padding: 20px; }
+        .modal-card {
+            background: var(--card-glass); width: 100%;
+            padding: 32px 22px; border-top-left-radius: 38px; border-top-right-radius: 38px;
+            box-shadow: 0 -20px 50px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+        }
+        .lang-toggle { background: #e2e8f0; border-radius: 25px; padding: 4px; display: inline-flex; }
+        .lang-btn { border: none; padding: 6px 15px; border-radius: 20px; font-size: 0.74rem; font-weight: 800; cursor: pointer; background: transparent; color: #64748b; }
+        .lang-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(16,185,129,0.3); }
+
+        /* Fullscreen image */
+        #img-fullscreen {
+            display: none; position: fixed;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 3000;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        #img-fullscreen img { width: 100%; max-height: 80vh; object-fit: contain; border-radius: 16px; }
+        .close-fs { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.15); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+
+        /* ============================================================
+           BOTTOM NAV
+        ============================================================ */
+        nav {
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            width: calc(100% - 36px); max-width: 444px;
+            background: var(--nav-glass); backdrop-filter: blur(22px);
+            border-radius: 36px; padding: 13px 8px;
+            display: flex; justify-content: space-around; align-items: center;
+            z-index: 500; box-shadow: 0 25px 50px rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.07);
+        }
+        .nav-link { color: #64748b; font-size: 0.6rem; font-weight: 800; text-align: center; cursor: pointer; transition: 0.3s; padding: 5px 10px; border-radius: 18px; }
+        .nav-link i { font-size: 1.25rem; margin-bottom: 5px; display: block; opacity: 0.5; transition: 0.2s; }
+        .nav-link.active           { color: var(--primary); background: rgba(16,185,129,0.1); }
+        .nav-link.active i         { opacity: 1; transform: scale(1.12); }
+        #nav-community.active      { color: var(--accent); background: rgba(99,102,241,0.1); }
+        #nav-profile.active        { color: var(--secondary); background: rgba(59,130,246,0.1); }
+
+        /* ============================================================
+           SPINNER / TOAST
+        ============================================================ */
+        .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.28); border-top-color: white; border-radius: 50%; animation: spin 0.75s linear infinite; }
+        .toast {
+            position: fixed; bottom: 108px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; color: white; padding: 11px 22px; border-radius: 25px;
+            font-size: 0.8rem; font-weight: 700; z-index: 9999; animation: reveal 0.3s ease;
+            white-space: nowrap; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ================================================================
+     LOGIN VIEW
+================================================================ -->
+<div id="login-view">
+    <div class="login-hero">
+        <div class="app-icon"><i class="fas fa-leaf"></i></div>
+        <h1>AgriScan Pro</h1>
+        <p>AI-Powered Plant Disease Detection</p>
+    </div>
+
+    <div class="login-card">
+        <h2>Welcome, Farmer! 🌾</h2>
+        <p class="login-sub">Create your profile to get started</p>
+
+        <div class="inp-group">
+            <label>Full Name</label>
+            <div class="inp-wrap"><i class="fas fa-user"></i>
+                <input type="text" class="login-input" id="inp-name" placeholder="e.g. Ravi Kumar">
+            </div>
+        </div>
+        <div class="inp-group">
+            <label>Village / Town</label>
+            <div class="inp-wrap"><i class="fas fa-house"></i>
+                <input type="text" class="login-input" id="inp-village" placeholder="e.g. Yelahanka, Bangalore">
+            </div>
+        </div>
+        <div class="inp-group">
+            <label>Crops You Grow</label>
+            <div class="inp-wrap"><i class="fas fa-seedling"></i>
+                <input type="text" class="login-input" id="inp-crops" placeholder="e.g. Tomato, Potato, Pepper">
+            </div>
+        </div>
+
+        <div class="loc-bar" id="loc-bar">
+            <i class="fas fa-location-crosshairs"></i>
+            <span id="loc-bar-text">Your location will be captured automatically</span>
+            <span class="loc-status" id="loc-bar-status">REQUIRED</span>
+        </div>
+
+        <button class="login-btn" id="join-btn" onclick="doLogin()">
+            <i class="fas fa-leaf"></i> Join as Farmer
+        </button>
+        <div class="login-switch">
+            Already registered? <a onclick="doReturnLogin()">Welcome back!</a>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================================
+     MAIN APP
+================================================================ -->
+<div class="mobile-wrapper" id="main-app" style="display:none;">
+
+    <!-- HEADER -->
+    <header>
+        <div class="header-top">
+            <div class="branding">
+                <h1>AgriScan Pro</h1>
+                <p id="header-sub">Farmer Portal</p>
+            </div>
+            <div class="header-right">
+                <div class="header-avatar" id="header-avatar" onclick="tab('profile')">?</div>
+                <div class="header-loc-badge">
+                    <i class="fas fa-location-dot"></i>
+                    <span id="header-loc">DETECTING...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-shell">
+
+        <!-- ============ HOME VIEW ============ -->
+        <main id="view-home" class="view-content">
+
+            <!-- SCAN BOX -->
+            <div class="scan-box">
+                <button class="pulse-btn" onclick="openCamera()">
+                    <i class="fas fa-expand"></i>
+                    <span style="font-size:0.74rem; font-weight:800;">TAP TO SCAN</span>
+                </button>
+                <p style="font-size:0.77rem; color:#64748b; font-weight:600; margin-bottom:13px;">AI Engine · 50k+ plant samples</p>
+                <input type="file" id="upload" accept="image/*" style="display:none;" onchange="processFile(event)">
+                <button onclick="document.getElementById('upload').click()" id="gallery-btn"
+                    style="background:#f1f5f9; color:var(--secondary); border:none; padding:10px 20px; border-radius:var(--r-sm); font-weight:800; cursor:pointer; font-size:0.77rem; width:100%; display:flex; align-items:center; justify-content:center; gap:8px;">
+                    <i class="fas fa-images"></i> UPLOAD FROM GALLERY
+                </button>
+            </div>
+
+            <!-- WEATHER PREMIUM -->
+            <div id="weather-premium" style="display:none; animation: reveal 0.6s ease;">
+                <div class="weather-header">
+                    <h3><i class="fas fa-location-crosshairs" style="color:var(--secondary);"></i> Live Field Data</h3>
+                    <div class="live-badge" id="live-badge"><div class="live-dot"></div> LOADING</div>
+                </div>
+                <div class="wtiles-grid">
+                    <div class="wtile temp">
+                        <div class="wtile-icon"><i class="fas fa-temperature-half"></i></div>
+                        <div><div class="wtile-val" id="env-temp">--°C</div><div class="wtile-lbl">Temperature</div></div>
+                    </div>
+                    <div class="wtile humidity">
+                        <div class="wtile-icon"><i class="fas fa-droplet"></i></div>
+                        <div><div class="wtile-val" id="env-hum">--%</div><div class="wtile-lbl">Humidity</div></div>
+                    </div>
+                </div>
+                <div class="wtiles-grid">
+                    <div class="wtile rain">
+                        <div class="wtile-icon"><i class="fas fa-cloud-rain"></i></div>
+                        <div><div class="wtile-val" id="env-rain">--%</div><div class="wtile-lbl">Rain Chance</div></div>
+                    </div>
+                    <div class="wtile risk" id="risk-tile">
+                        <div class="wtile-icon" id="risk-tile-icon"><i class="fas fa-shield-halved" style="color:#94a3b8;"></i></div>
+                        <div><div class="wtile-val" id="risk-tile-val" style="color:#94a3b8; font-size:1.05rem;">--</div><div class="wtile-lbl" style="color:#94a3b8;">Disease Risk</div></div>
+                    </div>
+                </div>
+                <div class="risk-banner" id="risk-banner">
+                    <div class="risk-dot" id="risk-dot"></div>
+                    <div class="risk-text">
+                        <h4 id="env-risk-level" style="color:#64748b;">AWAITING DATA</h4>
+                        <p id="env-warning">Allow location access to view regional plant disease risks.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <div class="section-accent" style="background:var(--primary);"></div>
+                <h2>Live AI Analysis</h2>
+            </div>
+            <div id="results-feed">
+                <div class="empty-state" id="scan-hint">
+                    <i class="fas fa-expand"></i>
+                    <p>Tap the scan button to detect plant diseases with AI</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ============ TRACKER VIEW ============ -->
+        <main id="view-garden" class="view-content" style="display:none;">
+            <div class="section-header">
+                <div class="section-accent" style="background:var(--warning);"></div>
+                <h2>My Crop Timeline</h2>
+            </div>
+            <div id="garden-list">
+                <div class="empty-state">
+                    <i class="fas fa-leaf"></i>
+                    <p>No crops saved yet. Scan a leaf and tap SAVE.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ============ COMMUNITY VIEW ============ -->
+        <main id="view-community" class="view-content" style="display:none;">
+            <div class="section-header">
+                <div class="section-accent" style="background:var(--accent);"></div>
+                <h2>Farmer Community</h2>
+            </div>
+
+            <!-- CREATE POST -->
+            <div class="create-box">
+                <div class="create-row">
+                    <div class="create-avatar" id="create-av">?</div>
+                    <div class="create-placeholder" onclick="toggleCreatePost()">
+                        Share your experience or ask a question...
+                    </div>
+                </div>
+                <div class="create-expanded" id="create-expanded">
+                    <textarea id="post-text" rows="3" placeholder="What's on your mind, farmer? 🌾"></textarea>
+                    <div class="img-preview-wrap" id="img-preview-wrap">
+                        <img id="img-preview" src="" alt="Preview">
+                        <button class="remove-img" onclick="removePostImg()"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="create-actions">
+                        <button class="img-pick-btn" onclick="document.getElementById('post-img-inp').click()">
+                            <i class="fas fa-image"></i> Photo
+                        </button>
+                        <input type="file" id="post-img-inp" accept="image/*" style="display:none;" onchange="handlePostImg(event)">
+                        <button class="post-go-btn" onclick="submitPost()">
+                            <i class="fas fa-paper-plane"></i> Post
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="community-feed"></div>
+        </main>
+
+        <!-- ============ PROFILE VIEW ============ -->
+        <main id="view-profile" class="view-content" style="display:none;">
+            <div class="profile-hero">
+                <div class="profile-av-ring" id="pav">?</div>
+                <div class="profile-name-big" id="pname">Farmer</div>
+                <div class="profile-village-line" id="pvillage"><i class="fas fa-house"></i> Village</div>
+                <div class="profile-loc-tag"><i class="fas fa-location-dot"></i><span id="ploc">--</span></div>
+            </div>
+
+            <div class="profile-stats">
+                <div class="stat-chip"><div class="sv" id="stat-scans">0</div><div class="sl">AI Scans</div></div>
+                <div class="stat-chip"><div class="sv" id="stat-posts">0</div><div class="sl">Posts</div></div>
+                <div class="stat-chip"><div class="sv" id="stat-days">1</div><div class="sl">Days</div></div>
+            </div>
+
+            <div class="profile-sec">
+                <h4><i class="fas fa-seedling"></i> Crops I Grow</h4>
+                <div id="pcrops"></div>
+            </div>
+
+            <div class="profile-sec">
+                <h4><i class="fas fa-circle-info"></i> Farmer Details</h4>
+                <div class="det-row"><span class="det-label"><i class="fas fa-user"></i> Full Name</span><span class="det-val" id="det-name">--</span></div>
+                <div class="det-row"><span class="det-label"><i class="fas fa-house"></i> Village</span><span class="det-val" id="det-village">--</span></div>
+                <div class="det-row"><span class="det-label"><i class="fas fa-location-dot"></i> Location</span><span class="det-val" id="det-loc">--</span></div>
+                <div class="det-row"><span class="det-label"><i class="fas fa-calendar"></i> Joined</span><span class="det-val" id="det-joined">--</span></div>
+            </div>
+
+            <button class="logout-btn" onclick="doLogout()">
+                <i class="fas fa-right-from-bracket"></i> Logout & Switch Farmer
+            </button>
+        </main>
+
+    </div><!-- /app-shell -->
+
+    <!-- CAMERA -->
+    <div id="camera-view">
+        <div id="realtime-light-warning"><i class="fas fa-triangle-exclamation"></i> Too Dark! Move to better light.</div>
+        <video id="video-feed" autoplay playsinline></video>
+        <div class="ar-overlay"><div class="ar-text">CENTER LEAF HERE</div></div>
+        <div class="cam-controls">
+            <button onclick="closeCamera()" style="background:none;border:none;color:white;font-size:1.4rem;"><i class="fas fa-times"></i></button>
+            <button class="snap-btn" id="snap-trigger" onclick="takeSnapshot()"><i class="fas fa-camera"></i></button>
+            <button style="background:none;border:none;color:white;font-size:1.2rem;"><i class="fas fa-expand"></i></button>
+        </div>
+    </div>
+    <canvas id="hidden-canvas" style="display:none;"></canvas>
+
+    <!-- NOT A LEAF MODAL -->
+    <div class="modal-blur" id="not-leaf-modal" onclick="this.style.display='none'">
+        <div style="background:white;width:90%;max-width:400px;padding:35px 25px;border-radius:35px;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,0.2);animation:reveal 0.3s ease;" onclick="event.stopPropagation()">
+            <div style="background:#fef2f2;width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
+                <i class="fas fa-ban" style="color:#ef4444;font-size:2.4rem;"></i>
+            </div>
+            <h2 style="color:#0f172a;margin-bottom:10px;font-weight:900;font-size:1.35rem;">No Leaf Detected</h2>
+            <p style="color:#64748b;font-size:0.88rem;margin-bottom:22px;line-height:1.6;">Our AI couldn't recognize a plant leaf. Please center the leaf clearly in the frame and ensure good lighting.</p>
+            <button onclick="document.getElementById('not-leaf-modal').style.display='none'; openCamera();" style="width:100%;padding:15px;background:var(--primary-dark);color:white;border:none;border-radius:20px;font-weight:800;cursor:pointer;font-size:0.9rem;">
+                <i class="fas fa-camera-rotate"></i> TRY AGAIN
+            </button>
+        </div>
+    </div>
+
+    <!-- TREATMENT MODAL -->
+    <div class="modal-blur" id="modal-treatment" onclick="closeModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;">
+                <h2 id="plant-disease" style="color:var(--primary-dark);font-weight:900;line-height:1.2;max-width:70%;">Disease Name</h2>
+                <div class="lang-toggle">
+                    <button class="lang-btn active" id="l-en" onclick="setLang('english')">EN</button>
+                    <button class="lang-btn" id="l-kn" onclick="setLang('kannada')">ಕನ್ನಡ</button>
+                </div>
+            </div>
+            <div style="padding:18px;background:#f0fdf4;border-radius:22px;border:1px solid #dcfce7;margin-bottom:22px;">
+                <h4 style="color:var(--primary-dark);font-size:0.78rem;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;">
+                    <i class="fas fa-robot"></i> AI Treatment Plan
+                </h4>
+                <p id="ai-response" style="font-size:0.93rem;color:#334155;line-height:1.72;">Fetching localized cure...</p>
+                <div id="expert-data" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #bbf7d0;font-size:0.78rem;color:#64748b;">
+                    <p><b>EXPERT NPK DATA:</b> Ensure Nitrogen-rich topsoil for your local climate. Monitor humidity levels.</p>
+                </div>
+                <button onclick="toggleExpert()" style="margin-top:13px;background:none;border:none;color:var(--primary);font-weight:900;font-size:0.74rem;cursor:pointer;">+ TOGGLE AGRONOMIST DATA</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <button onclick="speak()" style="grid-column:span 2;padding:14px;background:var(--secondary);color:white;border:none;border-radius:14px;font-weight:800;cursor:pointer;">
+                    <i class="fas fa-volume-high"></i> LISTEN OUT LOUD
+                </button>
+                <button onclick="save()" style="padding:14px;background:var(--primary);color:white;border:none;border-radius:14px;font-weight:800;cursor:pointer;">
+                    <i class="fas fa-bookmark"></i> SAVE
+                </button>
+                <button onclick="shareToComm()" style="padding:14px;background:#f1f5f9;color:#334155;border:none;border-radius:14px;font-weight:800;cursor:pointer;">
+                    <i class="fas fa-users"></i> COMMUNITY
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FULLSCREEN IMAGE -->
+    <div id="img-fullscreen" onclick="this.style.display='none'">
+        <button class="close-fs"><i class="fas fa-times"></i></button>
+        <img id="fs-img" src="" alt="Full view">
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav>
+        <div class="nav-link active" id="nav-home"      onclick="tab('home')">      <i class="fas fa-grid-2"></i>Home</div>
+        <div class="nav-link"        id="nav-garden"    onclick="tab('garden')">    <i class="fas fa-seedling"></i>Tracker</div>
+        <div class="nav-link"        id="nav-community" onclick="tab('community')"> <i class="fas fa-users"></i>Community</div>
+        <div class="nav-link"        id="nav-profile"   onclick="tab('profile')">   <i class="fas fa-user-circle"></i>Profile</div>
+    </nav>
+
+</div><!-- /main-app -->
+
+<script>
+/* ================================================================
+   GLOBAL STATE
+================================================================ */
+let currDisease  = "";
+let currLang     = "english";
+let currentUser  = null;
+let postImgB64   = null;
+let currentStream = null;
+let scanLoop      = null;
+
+const video      = document.getElementById('video-feed');
+const camView    = document.getElementById('camera-view');
+const canvas     = document.getElementById('hidden-canvas');
+const lightWarn  = document.getElementById('realtime-light-warning');
+
+/* ================================================================
+   BOOT
+================================================================ */
+window.onload = () => {
+    const stored = localStorage.getItem('agri_user');
+    if (stored) {
+        currentUser = JSON.parse(stored);
+        showMainApp();
+    } else {
+        showLoginView();
+        spawnLeaves();
+    }
+};
+
+function showLoginView() {
+    document.getElementById('login-view').style.display = 'flex';
+    document.getElementById('main-app').style.display   = 'none';
+}
+
+function showMainApp() {
+    document.getElementById('login-view').style.display = 'none';
+    document.getElementById('main-app').style.display   = 'block';
+    populateHeader();
+    initWeather();
+}
+
+/* ================================================================
+   FLOATING LEAVES (Login FX)
+================================================================ */
+function spawnLeaves() {
+    document.querySelectorAll('.leaf-particle').forEach(l => l.remove());
+    const container = document.getElementById('login-view');
+    for (let i = 0; i < 20; i++) {
+        const leaf = document.createElement('div');
+        leaf.className = 'leaf-particle';
+        const size = 8 + Math.random() * 14;
+        leaf.style.cssText = `
+            left: ${Math.random() * 100}%;
+            width: ${size}px; height: ${size * 1.6}px;
+            animation-duration: ${5 + Math.random() * 9}s;
+            animation-delay: ${Math.random() * 7}s;
+        `;
+        container.appendChild(leaf);
+    }
+}
+
+/* ================================================================
+   LOGIN / AUTH
+================================================================ */
+function doLogin() {
+    const name    = document.getElementById('inp-name').value.trim();
+    const village = document.getElementById('inp-village').value.trim();
+    const crops   = document.getElementById('inp-crops').value.trim();
+
+    if (!name || !village) { showToast('Please enter your name and village.'); return; }
+
+    const btn = document.getElementById('join-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Capturing your location...';
+    document.getElementById('loc-bar-status').innerText = 'CAPTURING...';
+
+    if (!("geolocation" in navigator)) {
+        saveAndGo(name, village, crops, null, null, 'Location Unavailable');
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            let locName = 'Your Farm';
+            try {
+                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`, { headers: {'User-Agent': 'AgriScanApp/1.0'} });
+                const d = await r.json();
+                const a = d.address || {};
+                locName = a.city || a.town || a.village || a.suburb || a.county || 'Your Farm';
+            } catch(e) {}
+            saveAndGo(name, village, crops, lat, lon, locName);
+        },
+        () => saveAndGo(name, village, crops, null, null, 'Location Declined'),
+        { timeout: 12000 }
+    );
+}
+
+function doReturnLogin() {
+    const stored = localStorage.getItem('agri_user');
+    if (stored) {
+        currentUser = JSON.parse(stored);
+        showMainApp();
+        showToast('Welcome back, ' + currentUser.name.split(' ')[0] + '! 🌾');
+    } else {
+        showToast('No profile found. Please register first.');
+    }
+}
+
+function saveAndGo(name, village, crops, lat, lon, locName) {
+    currentUser = { name, village, crops, lat, lon, locationName: locName, memberSince: new Date().toISOString(), totalScans: 0 };
+    localStorage.setItem('agri_user', JSON.stringify(currentUser));
+    showMainApp();
+    showToast('Welcome to AgriScan Pro, ' + name.split(' ')[0] + '! 🌾');
+}
+
+function doLogout() {
+    if (!confirm('Are you sure you want to logout?')) return;
+    localStorage.removeItem('agri_user');
+    currentUser = null;
+    // Reset the register form
+    ['inp-name','inp-village','inp-crops'].forEach(id => document.getElementById(id).value = '');
+    const btn = document.getElementById('join-btn');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-leaf"></i> Join as Farmer';
+    document.getElementById('loc-bar-status').innerText = 'REQUIRED';
+    showLoginView();
+    spawnLeaves();
+}
+
+/* ================================================================
+   HEADER POPULATION
+================================================================ */
+function getInitials(name) {
+    return name.split(' ').map(w => w[0] || '').join('').substring(0,2).toUpperCase() || '?';
+}
+
+function populateHeader() {
+    if (!currentUser) return;
+    const ini = getInitials(currentUser.name);
+    document.getElementById('header-avatar').innerText = ini;
+    document.getElementById('header-sub').innerText    = currentUser.village + ' Farmer';
+    document.getElementById('header-loc').innerText    = (currentUser.locationName || 'YOUR FARM').toUpperCase();
+    const ca = document.getElementById('create-av');
+    if (ca) ca.innerText = ini;
+}
+
+/* ================================================================
+   NAV TABS
+================================================================ */
+function tab(t) {
+    ['home','garden','community','profile'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.style.display = (v === t) ? 'block' : 'none';
+        const nav = document.getElementById('nav-' + v);
+        if (nav) nav.classList.toggle('active', v === t);
+    });
+    if (t === 'garden')    loadGarden();
+    if (t === 'community') renderCommunity();
+    if (t === 'profile')   populateProfile();
+}
+
+/* ================================================================
+   WEATHER
+================================================================ */
+async function initWeather() {
+    const wp = document.getElementById('weather-premium');
+    const lat = currentUser && currentUser.lat;
+    const lon = currentUser && currentUser.lon;
+
+    wp.style.display = 'block';
+
+    if (lat && lon) {
+        fetchWeatherData(lat, lon);
+    } else if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            pos => fetchWeatherData(pos.coords.latitude, pos.coords.longitude),
+            () => {}
+        );
+    }
+}
+
+async function fetchWeatherData(lat, lon) {
+    try {
+        const resp = await fetch('/api/weather_risk', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ lat, lon })
+        });
+        const data = await resp.json();
+        if (!data.success) return;
+
+        document.getElementById('header-loc').innerText  = data.location_name.toUpperCase();
+        document.getElementById('live-badge').innerHTML  = '<div class="live-dot"></div> LIVE';
+        document.getElementById('env-temp').innerText    = data.temp + '°C';
+        document.getElementById('env-hum').innerText     = data.humidity + '%';
+        document.getElementById('env-rain').innerText    = data.rain_chance + '%';
+
+        const rColors = { Low:'#10b981', Moderate:'#f59e0b', High:'#ef4444' };
+        const rIcons  = { Low:'fa-shield-check', Moderate:'fa-triangle-exclamation', High:'fa-radiation' };
+        const rc = rColors[data.risk_level] || '#94a3b8';
+        const ri = rIcons[data.risk_level]  || 'fa-shield-halved';
+
+        document.getElementById('risk-tile-val').innerText  = data.risk_level;
+        document.getElementById('risk-tile-val').style.color = rc;
+        document.getElementById('risk-tile-icon').innerHTML  = `<i class="fas ${ri}" style="color:${rc}; font-size:1.45rem;"></i>`;
+
+        const banner = document.getElementById('risk-banner');
+        banner.style.borderLeftColor = data.color;
+        banner.style.background      = data.color + '14';
+        document.getElementById('risk-dot').style.background = data.color;
+        document.getElementById('env-risk-level').innerText  = data.risk_level + ' DISEASE RISK';
+        document.getElementById('env-risk-level').style.color = data.color;
+        document.getElementById('env-warning').innerText     = data.warning;
+
+        if (currentUser) {
+            currentUser.locationName = data.location_name;
+            localStorage.setItem('agri_user', JSON.stringify(currentUser));
+            populateHeader();
+        }
+    } catch(e) {
+        document.getElementById('live-badge').innerHTML = '<span style="color:#ef4444; font-size:0.62rem;">OFFLINE</span>';
+    }
+}
+
+/* ================================================================
+   CAMERA & PREDICT
+================================================================ */
+async function openCamera() {
+    camView.style.display = 'flex';
+    try {
+        currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = currentStream;
+        scanLoop = requestAnimationFrame(checkLighting);
+    } catch(err) {
+        alert("Camera Access Denied by Browser.");
+        closeCamera();
+    }
+}
+
+function closeCamera() {
+    camView.style.display = 'none';
+    lightWarn.style.display = 'none';
+    if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+    if (scanLoop) cancelAnimationFrame(scanLoop);
+}
+
+function checkLighting() {
+    if (!currentStream || video.videoWidth === 0) { scanLoop = requestAnimationFrame(checkLighting); return; }
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    canvas.width = 64; canvas.height = 64;
+    ctx.drawImage(video, 0, 0, 64, 64);
+    const px = ctx.getImageData(0, 0, 64, 64).data;
+    let s = 0;
+    for (let i = 0; i < px.length; i += 16) s += (px[i]*0.299 + px[i+1]*0.587 + px[i+2]*0.114);
+    lightWarn.style.display = (s / (px.length/16)) < 45 ? 'flex' : 'none';
+    scanLoop = requestAnimationFrame(checkLighting);
+}
+
+async function takeSnapshot() {
+    document.getElementById('snap-trigger').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    canvas.toBlob(async blob => {
+        const fd = new FormData(); fd.append('file', blob, 'scan.jpg');
+        await sendToAI(fd);
+        document.getElementById('snap-trigger').innerHTML = '<i class="fas fa-camera"></i>';
+        closeCamera();
+    }, 'image/jpeg');
+}
+
+function processFile(e) {
+    const btn = document.getElementById('gallery-btn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> UPLOADING...';
+    const fd = new FormData(); fd.append('file', e.target.files[0]);
+    sendToAI(fd);
+    e.target.value = "";
+}
+
+async function sendToAI(formData) {
+    try {
+        const resp = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await resp.json();
+        document.getElementById('gallery-btn').innerHTML = '<i class="fas fa-images"></i> UPLOAD FROM GALLERY';
+        const hint = document.getElementById('scan-hint');
+        if (hint) hint.remove();
+
+        if (data.success) {
+            const b = data.predictions[0];
+            currDisease = b.disease;
+            const healthy = b.disease.toLowerCase().includes('healthy');
+            const card = `<div class="acard" style="border-left:6px solid ${healthy?'#10b981':'#f59e0b'}; animation:slideIn 0.4s ease;">
+                <div class="acard-icon ${healthy?'bg-safe':'bg-warn'}"><i class="fas ${healthy?'fa-check-circle':'fa-flask'}"></i></div>
+                <div style="flex-grow:1;">
+                    <h4 style="font-size:0.93rem;margin-bottom:2px;color:#0f172a;">${b.disease}</h4>
+                    <p style="font-size:0.7rem;color:#64748b;font-weight:700;">${b.confidence}% Confidence</p>
+                </div>
+                ${!healthy ? `<button onclick="currDisease='${b.disease.replace(/'/g,"\\'")}'; openCure();" style="background:var(--primary);color:white;border:none;padding:9px 13px;border-radius:12px;font-weight:800;font-size:0.7rem;cursor:pointer;flex-shrink:0;">CURE</button>` : ''}
+            </div>`;
+            document.getElementById('results-feed').insertAdjacentHTML('afterbegin', card);
+            if (currentUser) {
+                currentUser.totalScans = (currentUser.totalScans || 0) + 1;
+                localStorage.setItem('agri_user', JSON.stringify(currentUser));
+            }
+        } else {
+            if (data.error === 'NOT_A_LEAF') document.getElementById('not-leaf-modal').style.display = 'flex';
+            else alert("AI Error: " + data.error);
+        }
+    } catch(e) { alert("Server connection failed. Is Python running?"); }
+}
+
+/* ================================================================
+   TREATMENT MODAL
+================================================================ */
+async function openCure() {
+    document.getElementById('modal-treatment').style.display = 'flex';
+    document.getElementById('plant-disease').innerText = currDisease;
+    document.getElementById('ai-response').innerText   = "Analyzing for local climate...";
+    const resp = await fetch('/get_cure_ai', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ disease: currDisease, language: currLang })
+    });
+    const data = await resp.json();
+    document.getElementById('ai-response').innerText = data.treatment;
+}
+
+function setLang(l) {
+    currLang = l;
+    document.getElementById('l-en').classList.toggle('active', l === 'english');
+    document.getElementById('l-kn').classList.toggle('active', l === 'kannada');
+    openCure();
+}
+function toggleExpert() {
+    const d = document.getElementById('expert-data');
+    d.style.display = d.style.display === 'none' ? 'block' : 'none';
+}
+function closeModal() { document.getElementById('modal-treatment').style.display = 'none'; window.speechSynthesis.cancel(); }
+function speak() {
+    const s = new SpeechSynthesisUtterance(document.getElementById('ai-response').innerText);
+    s.lang = currLang === 'kannada' ? 'kn-IN' : 'en-IN';
+    window.speechSynthesis.speak(s);
+}
+function save() {
+    const item = { id: Date.now(), name: currDisease, date: new Date().toLocaleDateString(), txt: document.getElementById('ai-response').innerText };
+    let g = JSON.parse(localStorage.getItem('my_agri_garden') || '[]');
+    g.push(item); localStorage.setItem('my_agri_garden', JSON.stringify(g));
+    showToast('Saved to Crop Tracker! 🌿'); closeModal();
+}
+function shareToComm() {
+    closeModal();
+    tab('community');
+    toggleCreatePost(true);
+    document.getElementById('post-text').value = `🔬 AI Scan Result: ${currDisease}\n\nHave you seen this on your crops? Share tips below! 👇`;
+}
+
+/* ================================================================
+   GARDEN / TRACKER
+================================================================ */
+function loadGarden() {
+    const g = JSON.parse(localStorage.getItem('my_agri_garden') || '[]');
+    const list = document.getElementById('garden-list');
+    if (g.length === 0) {
+        list.innerHTML = '<div class="empty-state"><i class="fas fa-leaf"></i><p>No crops saved yet. Use AI scan → tap SAVE.</p></div>';
+        return;
+    }
+    list.innerHTML = g.slice().reverse().map(p => `
+        <div class="acard" style="flex-direction:column;align-items:start;padding:18px;">
+            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+                <h4 style="color:var(--primary-dark);font-size:0.92rem;">${p.name}</h4>
+                <span style="font-size:0.66rem;font-weight:800;background:#f1f5f9;padding:4px 9px;border-radius:8px;color:#64748b;">${p.date}</span>
+            </div>
+            <p style="font-size:0.8rem;color:#64748b;line-height:1.5;">${p.txt.substring(0,100)}...</p>
+        </div>`).join('');
+}
+
+/* ================================================================
+   COMMUNITY FEED
+================================================================ */
+const AV_COLORS = ['#10b981','#6366f1','#f59e0b','#ef4444','#3b82f6','#8b5cf6','#14b8a6','#f97316','#ec4899'];
+function avColor(name) { let h=0; for(let c of name) h=(h*31+c.charCodeAt(0)) % AV_COLORS.length; return AV_COLORS[h]; }
+function ini(name)     { return name.split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase()||'?'; }
+function timeAgo(iso)  {
+    const d = (Date.now() - new Date(iso)) / 1000;
+    if (d < 60)    return 'just now';
+    if (d < 3600)  return Math.floor(d/60)   + 'm ago';
+    if (d < 86400) return Math.floor(d/3600)  + 'h ago';
+    return Math.floor(d/86400) + 'd ago';
+}
+const getPosts  = ()    => JSON.parse(localStorage.getItem('agri_community') || '[]');
+const savePosts = posts => localStorage.setItem('agri_community', JSON.stringify(posts));
+
+function renderCommunity() {
+    const posts = getPosts();
+    const feed  = document.getElementById('community-feed');
+    if (posts.length === 0) {
+        feed.innerHTML = '<div class="empty-state"><i class="fas fa-users"></i><p>Be the first to post! Share your farming experience with the community.</p></div>';
+        return;
+    }
+    feed.innerHTML = posts.slice().reverse().map(p => buildCard(p)).join('');
+}
+
+function buildCard(p) {
+    const col   = avColor(p.userName);
+    const liked = currentUser && p.likes.includes(currentUser.name);
+    const reps  = p.replies || [];
+    const repsHTML = reps.map(r => `
+        <div class="reply-row">
+            <div class="r-avatar" style="background:${avColor(r.name)};">${ini(r.name)}</div>
+            <div class="r-bubble">
+                <div class="r-name">${r.name}</div>
+                <div class="r-text">${escHtml(r.text)}</div>
+            </div>
+        </div>`).join('');
+    const imgHTML = p.image ? `<img src="${p.image}" class="post-img" alt="Post Image" onclick="openFs('${p.id}')">` : '';
+    return `
+    <div class="post-card" id="post-${p.id}">
+        <div class="post-head">
+            <div class="post-avatar" style="background:${col};">${ini(p.userName)}</div>
+            <div>
+                <div class="post-meta-name">${p.userName}</div>
+                <div class="post-meta-info">
+                    <i class="fas fa-location-dot"></i>${p.village}&nbsp;·&nbsp;<i class="fas fa-clock"></i>${timeAgo(p.time)}
+                </div>
+            </div>
+        </div>
+        ${p.text ? `<div class="post-body-text">${escHtml(p.text)}</div>` : ''}
+        ${imgHTML}
+        <div class="post-actions">
+            <button class="act-btn ${liked?'liked':''}" onclick="toggleLike('${p.id}')">
+                <i class="fas fa-heart"></i> ${p.likes.length}
+            </button>
+            <button class="act-btn" onclick="toggleReply('${p.id}')">
+                <i class="fas fa-comment"></i> ${reps.length}
+            </button>
+            <button class="act-btn" onclick="showToast('Share link copied! 📤')">
+                <i class="fas fa-share-nodes"></i>
+            </button>
+        </div>
+        <div class="reply-area" id="replies-${p.id}">
+            ${repsHTML}
+            <div class="reply-inp-row">
+                <input type="text" id="rinp-${p.id}" placeholder="Write a reply..." onkeydown="if(event.key==='Enter') sendReply('${p.id}')">
+                <button class="send-reply-btn" onclick="sendReply('${p.id}')"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function toggleCreatePost(forceOpen) {
+    const exp  = document.getElementById('create-expanded');
+    const open = forceOpen === true || exp.style.display !== 'block';
+    exp.style.display = open ? 'block' : 'none';
+    if (open) setTimeout(() => document.getElementById('post-text').focus(), 50);
+}
+
+function handlePostImg(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        postImgB64 = ev.target.result;
+        document.getElementById('img-preview').src = postImgB64;
+        document.getElementById('img-preview-wrap').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+}
+function removePostImg() {
+    postImgB64 = null;
+    document.getElementById('img-preview-wrap').style.display = 'none';
+    document.getElementById('img-preview').src = '';
+}
+
+function submitPost() {
+    if (!currentUser) { showToast('Please login first.'); return; }
+    const text = document.getElementById('post-text').value.trim();
+    if (!text && !postImgB64) { showToast('Please write something or add a photo.'); return; }
+    const posts = getPosts();
+    posts.push({
+        id: Date.now().toString(),
+        userName: currentUser.name,
+        village: currentUser.village || currentUser.locationName || 'Unknown',
+        text, image: postImgB64,
+        likes: [], replies: [],
+        time: new Date().toISOString()
+    });
+    savePosts(posts);
+    document.getElementById('post-text').value = '';
+    removePostImg();
+    document.getElementById('create-expanded').style.display = 'none';
+    renderCommunity();
+    showToast('Posted to community! 🌾');
+}
+
+function toggleLike(postId) {
+    if (!currentUser) { showToast('Please login to like posts.'); return; }
+    const posts = getPosts();
+    const post  = posts.find(p => p.id === postId); if (!post) return;
+    const idx = post.likes.indexOf(currentUser.name);
+    if (idx === -1) post.likes.push(currentUser.name); else post.likes.splice(idx,1);
+    savePosts(posts);
+    const card  = document.getElementById('post-' + postId); if (!card) return;
+    const liked = post.likes.includes(currentUser.name);
+    const btn   = card.querySelector('.act-btn');
+    btn.className = 'act-btn' + (liked ? ' liked' : '');
+    btn.innerHTML = `<i class="fas fa-heart"></i> ${post.likes.length}`;
+}
+
+function toggleReply(postId) {
+    const area = document.getElementById('replies-' + postId); if (!area) return;
+    const show = area.style.display !== 'block';
+    area.style.display = show ? 'block' : 'none';
+    if (show) document.getElementById('rinp-' + postId)?.focus();
+}
+
+function sendReply(postId) {
+    if (!currentUser) { showToast('Please login to reply.'); return; }
+    const inp  = document.getElementById('rinp-' + postId);
+    const text = inp.value.trim(); if (!text) return;
+    const posts = getPosts();
+    const post  = posts.find(p => p.id === postId); if (!post) return;
+    if (!post.replies) post.replies = [];
+    post.replies.push({ name: currentUser.name, text, time: new Date().toISOString() });
+    savePosts(posts);
+    inp.value = '';
+    const area = document.getElementById('replies-' + postId);
+    const rowEl = document.createElement('div');
+    rowEl.className = 'reply-row';
+    rowEl.innerHTML = `
+        <div class="r-avatar" style="background:${avColor(currentUser.name)};">${ini(currentUser.name)}</div>
+        <div class="r-bubble">
+            <div class="r-name">${currentUser.name}</div>
+            <div class="r-text">${escHtml(text)}</div>
+        </div>`;
+    area.insertBefore(rowEl, area.querySelector('.reply-inp-row'));
+    const card = document.getElementById('post-' + postId);
+    if (card) { const btns = card.querySelectorAll('.act-btn'); if(btns[1]) btns[1].innerHTML = `<i class="fas fa-comment"></i> ${post.replies.length}`; }
+}
+
+function openFs(postId) {
+    const post = getPosts().find(p => p.id === postId);
+    if (post && post.image) {
+        document.getElementById('fs-img').src = post.image;
+        document.getElementById('img-fullscreen').style.display = 'flex';
+    }
+}
+
+/* ================================================================
+   PROFILE
+================================================================ */
+function populateProfile() {
+    const u = currentUser; if (!u) return;
+    const iv = ini(u.name);
+    document.getElementById('pav').innerText    = iv;
+    document.getElementById('pname').innerText  = u.name;
+    document.getElementById('pvillage').innerHTML = `<i class="fas fa-house"></i> ${u.village}`;
+    document.getElementById('ploc').innerText    = u.locationName || 'Not captured';
+    document.getElementById('det-name').innerText    = u.name;
+    document.getElementById('det-village').innerText = u.village;
+    document.getElementById('det-loc').innerText     = u.locationName || 'N/A';
+    document.getElementById('det-joined').innerText  = new Date(u.memberSince).toLocaleDateString('en-IN', { year:'numeric', month:'long', day:'numeric' });
+
+    const allPosts   = getPosts().filter(p => p.userName === u.name).length;
+    const daysSince  = Math.max(1, Math.ceil((Date.now() - new Date(u.memberSince)) / 86400000));
+    document.getElementById('stat-scans').innerText = u.totalScans || 0;
+    document.getElementById('stat-posts').innerText = allPosts;
+    document.getElementById('stat-days').innerText  = daysSince;
+
+    const cropsEl = document.getElementById('pcrops');
+    cropsEl.innerHTML = '';
+    const crops = u.crops ? u.crops.split(',').map(c => c.trim()).filter(Boolean) : ['Not specified'];
+    crops.forEach(c => { cropsEl.innerHTML += `<span class="crop-chip"><i class="fas fa-seedling"></i> ${c}</span>`; });
+}
+
+/* ================================================================
+   TOAST
+================================================================ */
+function showToast(msg) {
+    const old = document.querySelector('.toast'); if (old) old.remove();
+    const t = document.createElement('div');
+    t.className = 'toast'; t.innerText = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+}
+</script>
+
+<!-- ============================================================
+     PWA: SERVICE WORKER REGISTRATION + INSTALL PROMPT
+============================================================ -->
+<script>
+// ---- Register Service Worker ----
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
+            .then(reg => console.log('[PWA] Service Worker registered, scope:', reg.scope))
+            .catch(err => console.warn('[PWA] Service Worker registration failed:', err));
+    });
+}
+
+// ---- Custom Install Prompt ----
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+
+    // Show a custom install banner after 3 seconds
+    setTimeout(() => {
+        if (deferredInstallPrompt) showInstallBanner();
+    }, 3000);
+});
+
+function showInstallBanner() {
+    // Remove existing banner if any
+    const old = document.getElementById('pwa-install-banner');
+    if (old) old.remove();
+
+    const banner = document.createElement('div');
+    banner.id = 'pwa-install-banner';
+    banner.innerHTML = `
+        <div style="
+            position:fixed; bottom:108px; left:50%; transform:translateX(-50%);
+            width:calc(100% - 32px); max-width:448px;
+            background:linear-gradient(135deg,#064e3b,#065f46);
+            color:white; border-radius:20px; padding:14px 18px;
+            display:flex; align-items:center; gap:13px;
+            box-shadow:0 15px 40px rgba(0,0,0,0.4);
+            z-index:99999; animation:slideUp 0.5s cubic-bezier(0.2,0.8,0.2,1);
+            border:1px solid rgba(255,255,255,0.12);
+        ">
+            <div style="width:44px;height:44px;background:rgba(16,185,129,0.25);border-radius:13px;
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="fas fa-leaf" style="font-size:1.3rem;color:#10b981;"></i>
+            </div>
+            <div style="flex:1;">
+                <div style="font-size:0.85rem;font-weight:800;margin-bottom:2px;">Install AgriScan Pro</div>
+                <div style="font-size:0.7rem;opacity:0.75;font-weight:600;">Add to your home screen for instant access</div>
+            </div>
+            <button onclick="triggerInstall()" style="
+                background:linear-gradient(135deg,#10b981,#059669);
+                color:white;border:none;border-radius:12px;
+                padding:9px 16px;font-size:0.75rem;font-weight:800;
+                cursor:pointer;white-space:nowrap;
+                box-shadow:0 4px 12px rgba(16,185,129,0.35);
+            ">Install</button>
+            <button onclick="document.getElementById('pwa-install-banner').remove()" style="
+                background:rgba(255,255,255,0.1);color:white;border:none;
+                border-radius:10px;width:30px;height:30px;cursor:pointer;
+                display:flex;align-items:center;justify-content:center;flex-shrink:0;
+            "><i class="fas fa-times" style="font-size:0.75rem;"></i></button>
+        </div>`;
+    document.body.appendChild(banner);
+}
+
+async function triggerInstall() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    if (outcome === 'accepted') {
+        showToast('🌱 AgriScan Pro installed!');
+        const b = document.getElementById('pwa-install-banner');
+        if (b) b.remove();
+    }
+    deferredInstallPrompt = null;
+}
+
+// Hide banner after successful install
+window.addEventListener('appinstalled', () => {
+    const b = document.getElementById('pwa-install-banner');
+    if (b) b.remove();
+    deferredInstallPrompt = null;
+    showToast('✅ App installed successfully!');
+});
+</script>
+</body>
+</html>

@@ -13,9 +13,28 @@ app.config['UPLOAD_FOLDER'] = 'uploads'
 # Automatically creates the 'uploads' folder if it doesn't exist
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
-# 1. Load the AI Model
+# 1. Load the AI Model — auto-download if missing (for cloud deployment)
+MODEL_PATH = "plant_disease_model.keras"
+
+if not os.path.exists(MODEL_PATH):
+    model_url = os.environ.get("MODEL_DOWNLOAD_URL")
+    if model_url:
+        print(f"Model file not found locally. Downloading from URL...")
+        try:
+            import urllib.request
+            urllib.request.urlretrieve(model_url, MODEL_PATH)
+            print("Model downloaded successfully!")
+        except Exception as e:
+            print(f"ERROR: Could not download model: {e}")
+            raise RuntimeError(f"Could not load or download model: {e}")
+    else:
+        raise FileNotFoundError(
+            "plant_disease_model.keras not found. "
+            "Set the MODEL_DOWNLOAD_URL environment variable with a direct download link."
+        )
+
 print("Loading Keras AI Model into the server... Please wait.")
-model = tf.keras.models.load_model("plant_disease_model.keras")
+model = tf.keras.models.load_model(MODEL_PATH)
 print("Model loaded successfully! Ready to serve.")
 
 # 2. Exact Class Names

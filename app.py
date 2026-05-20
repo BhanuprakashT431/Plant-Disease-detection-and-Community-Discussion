@@ -205,7 +205,7 @@ def get_cure_ai():
             return jsonify({"success": True, "treatment": "Your plant is healthy! Keep maintaining good watering and sunlight habits."})
 
     # Note: Secure this API key before uploading to GitHub!
-    GEMINI_API_KEY = "AIzaSyDnex4lqvE8OziYoWJbaUQ9RGjM-Kvo4xw"
+    GEMINI_API_KEY = "AIzaSyA3bWSpJnB3KOjx9SK57YcmVG793TtlXDk"
     genai.configure(api_key=GEMINI_API_KEY)
 
     gemini_model = genai.GenerativeModel('gemini-2.5-flash')

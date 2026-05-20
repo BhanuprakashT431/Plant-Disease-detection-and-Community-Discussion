@@ -47,6 +47,11 @@ self.addEventListener('activate', (event) => {
 
 // ---- FETCH: Network-first for API calls, Cache-first for assets ----
 self.addEventListener('fetch', (event) => {
+  // Pass non-GET requests directly to network (Cache API only supports GET)
+  if (event.request.method !== 'GET') {
+    return;
+  }
+
   const url = new URL(event.request.url);
   const isApiCall = url.pathname.startsWith('/predict') ||
                     url.pathname.startsWith('/api/') ||
